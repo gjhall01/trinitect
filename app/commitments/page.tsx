@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import AppLayout from '@/components/AppLayout';
 import { loadState, addGoal, toggleMilestone, archiveGoal, restoreGoal, addTask, completeTask, deleteTask, reopenTask } from '@/lib/store';
 import { getGoalPatternSuggestions } from '@/lib/mock-ai';
+import { daysUntil, parseDateOnly, visitorToday } from '@/lib/dates';
 import type { Goal, GoalCategory, GoalMilestone, Domain, Task, TaskDifficulty } from '@/lib/types';
 
 const CATEGORY_CONFIG: Record<GoalCategory, { label: string; color: string; bg: string; icon: string }> = {
@@ -34,11 +35,8 @@ const DOMAIN_COLORS: Record<string, string> = {
   physical: 'var(--physical)', mental: 'var(--mental)', spiritual: 'var(--spiritual)',
 };
 
-function daysUntil(dateStr: string): number {
-  return Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
-}
 function formatTargetDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return parseDateOnly(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // ── Moves Section ─────────────────────────────────────────────────────────────
@@ -296,7 +294,7 @@ function AddCommitmentModal({ onClose, onSave, initialTitle = '' }: {
   const [milestones, setMilestones] = useState<GoalMilestone[]>([]);
   const [milestoneInput, setMilestoneInput] = useState('');
 
-  const minDate = new Date().toISOString().split('T')[0];
+  const minDate = visitorToday();
   const cfg = category ? CATEGORY_CONFIG[category] : null;
 
   function toggleDomain(d: Domain) {
