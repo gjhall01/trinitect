@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AppLayout from '@/components/AppLayout';
 import { loadState } from '@/lib/store';
+import { daysUntil, parseDateOnly } from '@/lib/dates';
 import type { AppState, DayRecord, Domain, DomainScores, Goal, PatternJournalEntry } from '@/lib/types';
 
 const DOMAIN_CONFIG: Record<Domain, { label: string; color: string; hex: string; default: number }> = {
@@ -121,7 +122,7 @@ function CalendarHeatmap({ historyMap }: { historyMap: Map<string, Domain[]> }) 
   const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   // Align first day to Monday
-  const firstDate = new Date(days[0]);
+  const firstDate = parseDateOnly(days[0]);
   const startDow = firstDate.getDay(); // 0=Sun, 1=Mon...
   const offset = startDow === 0 ? 6 : startDow - 1;
 
@@ -312,7 +313,7 @@ function DomainBar({ domain, score, completions }: { domain: Domain; score: numb
 
 function GoalMomentum({ goal, scores }: { goal: Goal; scores: DomainScores }) {
   const catCfg = CATEGORY_CONFIG[goal.category] || { color: 'var(--text2)', icon: '◎' };
-  const days = Math.ceil((new Date(goal.targetDate).getTime() - Date.now()) / 86400000);
+  const days = daysUntil(goal.targetDate);
   const linkedDomains = goal.linkedDomains.length > 0 ? goal.linkedDomains : DOMAINS;
   const avgScore = Math.round(linkedDomains.reduce((sum, d) => sum + scores[d], 0) / linkedDomains.length);
 
@@ -371,7 +372,7 @@ function GoalMomentum({ goal, scores }: { goal: Goal; scores: DomainScores }) {
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
         <span style={{ fontSize: 11, color: 'var(--text3)', fontFamily: 'var(--font-mono)' }}>
-          {days > 0 ? `${days} days to target` : `${Math.abs(days)}d past target`}
+          {days >= 0 ? `${days} days to target` : `${Math.abs(days)}d past target`}
         </span>
         <span style={{ fontSize: 11, color: avgScore > 60 ? 'var(--physical)' : avgScore > 40 ? 'var(--mental)' : 'var(--text3)', fontFamily: 'var(--font-mono)' }}>
           {avgScore > 60 ? 'accelerating ↑' : avgScore > 40 ? 'building →' : 'early stage ·'}
